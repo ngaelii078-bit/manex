@@ -110,8 +110,21 @@ function ensureAlima() {
   const html=fs.readFileSync(path.join(base,'alima.html'),'utf8');
   const start=html.indexOf('const DAY = 864e5;'), end=html.indexOf('const STORE = "alima-portal-v1";',start);
   const authStart=html.indexOf('function pwHash(email, pw)'), authEnd=html.indexOf('const maskEmail =',authStart);
-  if(start<0||end<0||authStart<0||authEnd<0)throw new Error('Alima demo seed is unavailable');
-  const st=JSON.parse(JSON.stringify(vm.runInNewContext(html.slice(authStart,authEnd)+'\n'+html.slice(start,end)+'\nseed()',{}, {timeout:1000})));
+  const migrateStart=html.indexOf('function migrate(){'), migrateEnd=html.indexOf('\nmigrate();',migrateStart);
+  const upgradeStart=html.indexOf('function migrate9(){'), upgradeEnd=html.indexOf('/* ---------- business rules ---------- */',upgradeStart);
+  if(start<0||end<0||authStart<0||authEnd<0||migrateStart<0||migrateEnd<0||upgradeStart<0||upgradeEnd<0)throw new Error('Alima demo seed is unavailable');
+  // Run the same data migrations the prototype uses in the browser. Otherwise
+  // a server-seeded state skips its migrated shops, orders, products and config.
+  const helpers=`
+    const S = seed();
+    const cust = id => S.customers.find(c => c.id === id);
+    const prod = sku => S.products.find(p => p.sku === sku);
+    const addDays = (iso, n) => new Date(new Date(iso + 'T12:00:00').getTime() + n * DAY).toISOString().slice(0,10);
+    function nowIso(){ return new Date().toISOString(); }
+    function refreshStock(){ S.products.forEach(p => { p.stock = p.qty<=0 ? 'out' : p.qty<=30 ? 'low' : 'in'; }); }
+  `;
+  const source=html.slice(authStart,authEnd)+'\n'+html.slice(start,end)+'\n'+helpers+'\n'+html.slice(migrateStart,migrateEnd)+'\n'+html.slice(upgradeStart,upgradeEnd)+'\nmigrate(); migrate9(); S';
+  const st=JSON.parse(JSON.stringify(vm.runInNewContext(source,{}, {timeout:1000})));
   // The bridge normally adds the Manex demo shop on its first visit. Do it here
   // too, so the built-in shop login works before anyone opens the portal.
   if(!st.customers.some(c=>c.id==='C05')) {
@@ -122,6 +135,7 @@ function ensureAlima() {
       {id:'ALM-'+st.nextOrder++,cust:'C05',date:date(-8),lines:[line('RIZ-25',5),line('TOM-48',4),line('EAU-12',15),line('LES-20',3)],status:'active',step:3,stepDates:Array.from({length:4},(_,i)=>date(-7+i*2)),received:false,note:'',eta:date(6)});
     st.payments.push({id:'P-'+st.nextPay++,cust:'C05',date:date(-20),method:'m_mpesa',amount:300,ref:'QHN4K8PL2',status:'ok',shot:true,verified:{by:'Finance',ref:'QHN4K8PL2'}});
   }
+  if(!st.staff.some(s=>s.id==='MX1'))st.staff.push({id:'MX1',name:'Opérations Manex',email:'operations@manex.test',role:'admin',pw:null,active:true,last:null,fails:0,sso:true});
   alima={version:alima.version+1,state:st};
 }
 // The office, customer and rep views must all see the demo immediately, even
