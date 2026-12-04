@@ -354,8 +354,7 @@ button.fx-kpi:hover .fx-kpi-label{color:var(--fx-violet)}
 .fx-tip em{font-style:normal;margin-left:auto;padding-left:14px;color:#fff;font-variant-numeric:tabular-nums}
 .fx-tip span.tot{border-top:1px solid #ffffff26;padding-top:6px;color:#fff}
 
-/* Map tiles: OpenStreetMap, desaturated so the data stands out */
-.fx-tiles{filter:grayscale(1) contrast(.86) brightness(1.07)}
+/* OpenStreetMap tiles retain their original colours. */
 /* Alignment refinements */
 .fx-kpi{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
 .fx-kpi-row{flex-wrap:nowrap}

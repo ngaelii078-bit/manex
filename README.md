@@ -16,7 +16,7 @@ The map library and map tiles load from external providers and require an intern
 
 Use **Expand map** on the operations, CRM and customer tracking maps to open a larger view; use the close button or Escape to return. On the operations map, **Focus selected** centres the chosen rep or truck. The locations and routes remain simulated demo data.
 
-Run the automated checks with `node --test test.js customer-test.js`, `node frontend-test.js` and `node alima-dispatch-test.js`.
+Run the automated checks with `npm test`.
 
 ## Demo credentials
 
@@ -71,6 +71,8 @@ Alima limitations: like the prototype it came from, the portal's sign-in and its
 ## How the demo works
 
 The server keeps the fictional records and the demo clock in memory. The operations view can jump between times or play the clock; the rep and customer views read the same data. The intended walkthrough uses 12:00 for Joel and 13:00 for Robert, then the T-04 / MNX-2291 delivery. The CRM can open a customer's portal through a scoped view-as-client session. Messages, pipeline moves and check-ins are reflected across sessions while the server is running.
+
+On Render, the demo starts and resets at 13:00 so the active Alima reps are visible on the map immediately. The local demo starts and resets at 07:55 for the original walkthrough. Rep locations are shown only during a simulated shift. Alima's fictional catalogue, shops and orders are seeded on startup and restored by demo reset.
 
 The server API uses JSON:
 

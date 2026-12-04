@@ -6,8 +6,15 @@ const crypto = require('crypto');
 const vm = require('vm');
 const {seed,makeTime} = require('./seed');
 
-let data = seed();
-// Alima portal state (alima.html). The page seeds it on first load; null means "not seeded yet / reset".
+// The hosted demo opens during the workday so the field map is populated.
+// Local walkthroughs retain their original 07:55 starting time.
+function seedDemo() {
+  const demo=seed();
+  if(process.env.RENDER==='true') demo.clock.minutes=780;
+  return demo;
+}
+let data = seedDemo();
+// Alima portal state (alima.html), seeded on startup and when the demo is reset.
 // Each write must name the version it was based on, so a stale tab cannot overwrite newer changes.
 let alima = {version:0,state:null};
 const ALIMA_MAX = 2*1024*1024;
@@ -117,6 +124,9 @@ function ensureAlima() {
   }
   alima={version:alima.version+1,state:st};
 }
+// The office, customer and rep views must all see the demo immediately, even
+// before a browser has opened Alima. Never replace an existing running state.
+ensureAlima();
 const ROUTE_STEPS = {Kinshasa:['Confirmed','Packed at the warehouse','Truck departed','Matadi port','Customs','At the Kinshasa warehouse','Out for delivery','Delivered'],Lubumbashi:['Confirmed','Packed at the warehouse','Truck departed','Kasumbalesa border','Customs','At the Lubumbashi warehouse','Out for delivery','Delivered']};
 const validEmail = e => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(e);
 const cleanPhone = v => String(v||'').replace(/\D/g,'').replace(/^243/,'').replace(/^0/,'');
@@ -479,7 +489,7 @@ function action(req,res,url,b) {
   if(['clock','reset','ping','pipeline',...MANAGE].includes(b.type)&&s.role!=='operations')return send(res,403,{error:'Not permitted'});
   if(MANAGE.includes(b.type))return manage(s,b,res);
   if(['reply','clock-in','clock-out','check-in'].includes(b.type)&&s.role!=='rep')return send(res,403,{error:'Not permitted'});
-  if(b.type==='reset'){data=seed();data.accounts=seedAccounts(data);alima={version:alima.version+1,state:null};tickAt=Date.now();audit('Demo data reset');}
+  if(b.type==='reset'){data=seedDemo();data.accounts=seedAccounts(data);alima={version:alima.version+1,state:null};ensureAlima();tickAt=Date.now();audit('Demo data reset');}
   else if(b.type==='clock'){
     if(b.minutes!==undefined){const n=Number(b.minutes);if(!Number.isFinite(n)||n<0||n>1439)return send(res,400,{error:'Invalid time'});data.clock.minutes=n;}
     if(b.playing!==undefined)data.clock.playing=!!b.playing;

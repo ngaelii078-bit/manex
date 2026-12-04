@@ -45,7 +45,7 @@ test('Alima portal data is shared, versioned and opened from Manex sessions', as
   await ready();
   const put = body => fetch(`${base}/api/alima`,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
   let j = await (await fetch(`${base}/api/alima`)).json();
-  assert.equal(j.state,null);
+  assert.ok(j.state && j.state.customers.length > 0 && j.state.products.length > 0, 'the demo is ready before a browser seeds it');
   const st = {customers:[{id:'C05',shop:'Alimentation Maman Nzuzi',users:[]}],orders:[{id:'ALM-1',status:'pending'}],payments:[{id:'P-1',status:'pending'}],staff:[],approvals:[]};
   let r = await put({base:j.version,state:st});
   assert.equal(r.status,200);
@@ -65,7 +65,8 @@ test('Alima portal data is shared, versioned and opened from Manex sessions', as
   assert.equal((await post({type:'alima-sso'})).status,401);
   await post({type:'reset',token:manager});
   j = await (await fetch(`${base}/api/alima`)).json();
-  assert.equal(j.state,null,'resetting the demo also resets Alima');
+  assert.ok(j.state && j.state.customers.length > 0 && j.state.products.length > 0,'reset restores Alima demo data');
+  assert.ok(!j.state.orders.some(o=>o.id==='ALM-1' && o.status==='pending'),'reset removes the synthetic order');
   assert.ok(j.version>v1);
 });
 test('per-person logins, record management and hiding', async () => {
@@ -189,10 +190,10 @@ test('a shop signs up, orders, is assigned a rep and gets its delivery', async (
   assert.ok((await get('/api/state',manager)).body.events.some(x=>x.text.includes('ALM-2002')&&x.text.includes('m from the shop')),'distant delivery is flagged');
   await post({type:'reset',token:manager});
 });
-test('the first customer signup seeds the catalogue without a staff visit', async () => {
+test('the catalogue is available before the first customer signup or staff visit', async () => {
   await ready();
   const shop={email:'first@boutique.test',password:'motdepasse1',phone:'+243 899 444 555',code:'123456',shop:'Premier Commerce',owner:'Marie',sells:['alimentation'],city:'Kinshasa',commune:'Gombe',lang:'fr'};
-  assert.equal((await (await fetch(`${base}/api/alima`)).json()).state,null);
+  assert.ok((await (await fetch(`${base}/api/alima`)).json()).state.products.length>0);
   assert.equal((await post({type:'signup-check',email:shop.email,phone:shop.phone})).status,200);
   const seeded=(await (await fetch(`${base}/api/alima`)).json()).state;
   assert.ok(seeded.products.some(x=>x.sku==='HUI-12'&&x.price===21.5));
