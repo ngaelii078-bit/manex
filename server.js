@@ -22,6 +22,7 @@ function alimaSummary(){
 const sessions = new Map();
 let tickAt = Date.now();
 const port = Number(process.env.PORT || 3000);
+const host = process.env.RENDER === 'true' ? '0.0.0.0' : '127.0.0.1';
 const password = process.env.DEMO_PIN || '1234';
 const base = __dirname;
 
@@ -549,4 +550,4 @@ http.createServer((req,res)=>{
   if(pathname==='/')pathname='/index.html';
   const file=path.resolve(base,'.'+pathname);if(!file.startsWith(base+path.sep)||!mime[path.extname(file).toLowerCase()]||['server.js','seed.js'].includes(path.basename(file)))return send(res,404,{error:'Not found'});
   fs.readFile(file,(err,content)=>{if(err)return send(res,404,{error:'Not found'});res.writeHead(200,{'Content-Type':mime[path.extname(file).toLowerCase()],'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:content);});
-}).listen(port,'127.0.0.1',()=>console.log(`Demo running at http://127.0.0.1:${port}`));
+}).listen(port,host,()=>console.log(`Demo listening on ${host}:${port}`));

@@ -1,0 +1,13 @@
+{
+  "name": "manex-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Manex and Alima proof-of-concept demo",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test.js customer-test.js shell-test.js crm-map-test.js ops-map-test.js && node frontend-test.js && node alima-dispatch-test.js"
+  },
+  "engines": {
+    "node": ">=22 <25"
+  }
+}
